@@ -6,6 +6,7 @@ import dex.autoswitch.Constants;
 import dex.autoswitch.api.impl.AutoSwitchApi;
 import dex.autoswitch.engine.Action;
 import dex.autoswitch.engine.TargetType;
+import dex.autoswitch.engine.data.ContextKey;
 import dex.autoswitch.engine.data.SelectionContext;
 import dex.autoswitch.futures.FutureSelectable;
 import dex.autoswitch.platform.Services;
@@ -26,6 +27,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.AttackRange;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -70,6 +72,13 @@ public class ItemSelectableType extends SelectableResource<Item> {
                     return isCorrectTool(stack, state);
                 }
 
+                if (respectAttackRange(context) && context.target() instanceof Entity entity) {
+                    var player = context.get(ContextKey.get("player", Player.class));
+                    if (player != null) {
+                        return player.isWithinAttackRange(stack, entity.getBoundingBox(), 0);
+                    }
+                }
+
                 return true;
             }
         }
@@ -79,6 +88,15 @@ public class ItemSelectableType extends SelectableResource<Item> {
                 // Check for mining level
                 if (context.target() instanceof BlockState state) {
                     return isCorrectTool(item, state);
+                }
+
+                if (respectAttackRange(context) && context.target() instanceof Entity entity) {
+                    var player = context.get(ContextKey.get("player", Player.class));
+                    if (player != null) {
+                        var range = item.components()
+                                .getOrDefault(DataComponents.ATTACK_RANGE, AttackRange.defaultFor(player));
+                        return range.isInRange(player, entity.getBoundingBox(), 0);
+                    }
                 }
 
                 return true;
@@ -111,6 +129,13 @@ public class ItemSelectableType extends SelectableResource<Item> {
                     return isCorrectTool(stack, state);
                 }
 
+                if (respectAttackRange(context) && context.target() instanceof Entity entity) {
+                    var player = context.get(ContextKey.get("player", Player.class));
+                    if (player != null) {
+                        return player.isWithinAttackRange(stack, entity.getBoundingBox(), 0);
+                    }
+                }
+
                 return true;
             }
         }
@@ -122,11 +147,24 @@ public class ItemSelectableType extends SelectableResource<Item> {
                     return isCorrectTool(item, state);
                 }
 
+                if (respectAttackRange(context) && context.target() instanceof Entity entity) {
+                    var player = context.get(ContextKey.get("player", Player.class));
+                    if (player != null) {
+                        var range = item.components()
+                                .getOrDefault(DataComponents.ATTACK_RANGE, AttackRange.defaultFor(player));
+                        return range.isInRange(player, entity.getBoundingBox(), 0);
+                    }
+                }
+
                 return true;
             }
         }
 
         return false;
+    }
+
+    private boolean respectAttackRange(SelectionContext context) {
+        return context.action() == Action.ATTACK && Constants.CONFIG.featureConfig.respectAttackRange;
     }
 
     private boolean isCorrectTool(ItemStack stack, BlockState state) {
@@ -194,6 +232,11 @@ public class ItemSelectableType extends SelectableResource<Item> {
             }
 
             if (context.target() instanceof Entity entity) {
+                var player = context.get(ContextKey.get("player", Player.class));
+                if (player != null && !player.isWithinAttackRange(stack, entity.getBoundingBox(), 3)) {
+                    return 0;
+                }
+
                 var damage = new MutableDouble(1);
                 var speed = new MutableDouble(4);
                 stack.forEachModifier(EquipmentSlot.MAINHAND, (attributeHolder, attributeModifier) -> {

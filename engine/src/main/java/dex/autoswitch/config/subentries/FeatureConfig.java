@@ -38,6 +38,12 @@ public class FeatureConfig {
     public Set<Action> switchActions = Set.of(Action.values());
 
     @Comment("""
+            Ignore weapons automatically when the target entity is out of range, \
+            such as being closer than 2 blocks when attacking with a spear.\
+            """)
+    public boolean respectAttackRange = true;
+
+    @Comment("""
             Disable switching when crouching.\
             """)
     public boolean disableWhenCrouched = false;

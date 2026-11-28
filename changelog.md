@@ -1,3 +1,8 @@
+# 17.1.0
+- Add config option to respect a weapons attack range, such as automatically ignoring spears when within 2 blocks of 
+the target entity, as they would deal no damage.
+  - Default: Enabled
+
 # 17.0.0
 - Update for 26.3
 
